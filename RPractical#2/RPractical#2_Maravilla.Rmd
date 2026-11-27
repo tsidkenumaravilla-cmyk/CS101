@@ -3,8 +3,8 @@ title: "R Programming Practical Exaination#2"
 author: "Tsidkenu Lumbo Maravilla"
 date: "2026-10-20"
 output:
-  pdf_document: default
   html_document: default
+  pdf_document: default
 ---
 
 #### Part A: Importing and Inspecting a CSV
