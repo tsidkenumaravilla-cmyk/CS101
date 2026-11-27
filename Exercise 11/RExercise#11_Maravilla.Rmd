@@ -1,0 +1,271 @@
+---
+title: "R Lab: Conditional Statements in R"
+author: "Tsidkenu L. Maravilla"
+date: "2026-11-26"
+output:
+  html_document: default
+  pdf_document: default
+---
+
+### Part B — Conditional Statements
+
+#### Question #1
+
+```{r}
+temp <- 33
+if (temp >= 32) {
+  print("Hot")
+} else {
+  print("Not hot")
+}
+
+```
+
+* **Answer:**
+> `temp` is `33` (at least `32`), so the `if` condition is `TRUE` and it prints `"Hot"`.
+
+
+
+---
+
+#### Question #2
+
+```{r}
+age <- 17
+if (age < 13) {
+  print("Child")
+} else if (age <= 19) {
+  print("Teenager")
+} else {
+  print("Adult")
+}
+
+```
+
+* **Answer:**
+> `17` isn't less than `13`, so R moves to `else if (age <= 19)`, which is `TRUE`, and prints `"Teenager"`.
+
+
+
+---
+
+#### Question #3
+
+```{r}
+marks <- c(45, 88, 73, 100, 62)
+result <- ifelse(marks >= 60, "Pass", "Fail")
+print(result)
+
+```
+
+* **Answer:**
+> `ifelse()` checks each mark against `60` and returns `"Fail" "Pass" "Pass" "Pass" "Pass"`.
+
+
+
+---
+
+#### Question #4
+
+```{r}
+# Prediction: It will print "A" because x (10) is greater than 5, and R stops at the first TRUE condition.
+x <- 10
+if (x > 5) {
+  print("A")
+} else if (x > 8) {
+  print("B")
+} else {
+  print("C")
+}
+# Explanation: R checks conditions from top to bottom and stops as soon as it finds the first TRUE condition (x > 5), so it never reaches else if (x > 8).
+
+```
+
+* **Answer:**
+> It prints `"A"`. Even though `x > 8` is also true for `10`, R stops at the first matching condition (`x > 5`).
+
+
+
+---
+
+#### Question #5
+
+* **Answer:**
+> Use `if` for a single `TRUE`/`FALSE` check (like testing one variable or checking if a file exists). Use `ifelse()` when you want to check and transform a whole vector or column at once.
+
+
+
+---
+
+### Part C: Importing the CSV File
+
+#### Question #6
+
+```{r}
+# a & b) Safely import students_grades.csv
+if (file.exists("students_grades.csv")) {
+  grades <- read.csv("students_grades.csv", stringsAsFactors = FALSE)
+} else {
+  print("File not found: students_grades.csv")
+}
+
+# c) Inspect the data
+head(grades, 6)
+dim(grades)
+str(grades)
+summary(grades)
+colSums(is.na(grades))
+
+# e) Verify dimensions and total NAs
+nrow(grades) == 15
+ncol(grades) == 7
+sum(is.na(grades)) == 1
+
+```
+
+* **Answer (Part d):**
+1. `grades` has **15 rows** and **7 columns**.
+2. **`Midterm`** has **1** `NA` value.
+3. **`Section`** is a **`character`** column.
+4. `summary(grades)` shows the lowest and highest `Attendance` values under `Min.` and `Max.`.
+
+
+
+---
+
+#### Applying Conditional Statements (f.1 – f.9)
+
+```{r}
+# f.1 Compute final grade
+grades$FinalGrade <- 0.30 * grades$Quiz + 0.30 * grades$Midterm + 0.40 * grades$Final
+
+# f.2 Pass or fail (checking NA first)
+grades$Result <- ifelse(is.na(grades$FinalGrade), "Incomplete",
+                        ifelse(grades$FinalGrade >= 75, "Passed", "Failed"))
+
+# f.3 Grade remarks
+grades$Remarks <- ifelse(is.na(grades$FinalGrade), "Incomplete",
+                  ifelse(grades$FinalGrade >= 90, "Excellent",
+                  ifelse(grades$FinalGrade >= 85, "Very Good",
+                  ifelse(grades$FinalGrade >= 80, "Good",
+                  ifelse(grades$FinalGrade >= 75, "Fair", "Needs Improvement")))))
+
+# f.4 Attendance flag
+grades$AttendanceFlag <- ifelse(grades$Attendance < 80, "At Risk", "OK")
+
+# f.5 Honors candidates
+grades$Honors <- ifelse(!is.na(grades$FinalGrade) & grades$FinalGrade >= 90 & grades$Attendance >= 90, "Yes", "No")
+
+# f.6 Loop version using plain if ... else if ... else
+grades$Result_Loop <- NA
+for (i in 1:nrow(grades)) {
+  if (is.na(grades$FinalGrade[i])) {
+    grades$Result_Loop[i] <- "Incomplete"
+  } else if (grades$FinalGrade[i] >= 75) {
+    grades$Result_Loop[i] <- "Passed"
+  } else {
+    grades$Result_Loop[i] <- "Failed"
+  }
+}
+grades$Result_Loop <- NULL
+
+# f.8 Summarize results
+table(grades$Result)
+table(grades$AttendanceFlag)
+table(grades$Honors)
+
+# f.9 Check column count
+ncol(grades)
+
+```
+
+* **Answer (f.7 & f.8):**
+> **f.7:** Plain `if` only takes one logical value at a time, so passing a 15-value vector like `grades$FinalGrade >= 75` throws a length error. A `for` loop checks one row (`i`) at a time so `if` works safely.
+> **f.8:** `table()` gives the counts for `"Passed"`, `"At Risk"` attendance, and `"Yes"` for Honors.
+
+
+
+---
+
+### Part D: Exporting Results to .csv
+
+#### Question #7
+
+```{r}
+# a) Export full processed table
+write.csv(grades, "students_grades_processed.csv", row.names = FALSE)
+
+# b) Export at-risk students only if there is at least one
+at_risk <- grades[grades$AttendanceFlag == "At Risk", ]
+if (nrow(at_risk) > 0) {
+  write.csv(at_risk, "at_risk_students.csv", row.names = FALSE)
+} else {
+  print("No at-risk students to export.")
+}
+
+# c) Export honors list
+honors <- grades[grades$Honors == "Yes", c("StudentID", "Name", "Section", "FinalGrade", "Attendance")]
+if (nrow(honors) > 0) {
+  write.csv(honors, "honors_list.csv", row.names = FALSE)
+} else {
+  print("Honors list is empty.")
+}
+
+# d) Verify exports by reading them back
+check_processed <- read.csv("students_grades_processed.csv")
+nrow(check_processed) == nrow(grades)
+ncol(check_processed) == ncol(grades)
+
+```
+
+---
+
+#### Question #8
+
+```{r}
+write.csv(grades, "temp_with_rownames.csv", row.names = TRUE)
+head(readLines("temp_with_rownames.csv"), 3)
+head(readLines("students_grades_processed.csv"), 3)
+file.remove("temp_with_rownames.csv")
+
+```
+
+* **Answer:**
+1. The missing midterm shows up as `NA` in the CSV.
+2. Leaving out `row.names = FALSE` adds an extra column of row numbers (`"1"`, `"2"`, etc.) at the start of the CSV.
+
+
+
+---
+
+#### Question #9
+
+```{r}
+# a & b) Add Scholarship column using nested ifelse()
+grades$Scholarship <- ifelse(is.na(grades$FinalGrade), "Pending",
+                      ifelse(grades$FinalGrade >= 95 & grades$Attendance >= 90, "Full",
+                      ifelse(grades$FinalGrade >= 85 & grades$Attendance >= 90, "Partial", "None")))
+
+# c) Select qualified students
+qualified <- grades[grades$Scholarship %in% c("Full", "Partial"), ]
+
+# d) Export qualified students with an if ... else guard
+if (nrow(qualified) > 0) {
+  write.csv(qualified, "scholarship_candidates.csv", row.names = FALSE)
+} else {
+  print("No qualified scholarship candidates.")
+}
+
+# e) Print counts of each category
+table(grades$Scholarship)
+
+```
+
+---
+
+#### Question #10
+
+# 1. Comparing with NA gives NA instead of TRUE or FALSE, so checking is.na() first keeps things from breaking.
+# 2. Checking "Failed" before "Incomplete" would leave NA grades as NA instead of "Incomplete" (or mislabel them if not handled).
+# 3. Use ifelse() for whole columns/vectors, and if ... else for single checks like whether a file exists or a filtered table has rows.
+# 4. Reading the CSV back into R makes sure the file saved right and has the expected rows, columns, and no extra row-number column.
